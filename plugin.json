@@ -1,0 +1,26 @@
+{
+  "slug": "ChipDreamSeq",
+  "name": "Chip Dream Seq",
+  "version": "2.0.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "Warrior Audio Labs",
+  "author": "Warrior Audio Labs",
+  "authorEmail": "",
+  "authorUrl": "https://github.com/warrior-audio-labs",
+  "pluginUrl": "https://github.com/warrior-audio-labs/ChipDreamSeq",
+  "manualUrl": "https://github.com/warrior-audio-labs/ChipDreamSeq",
+  "sourceUrl": "https://github.com/warrior-audio-labs/ChipDreamSeq",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "ChipDreamSeq",
+      "name": "Chip Dream Seq",
+      "description": "Accessible LSDJ-style chain and phrase tracker sequencer with tables, grooves, and commands for RackAccess.",
+      "tags": [
+        "Sequencer",
+        "Utility"
+      ]
+    }
+  ]
+}
