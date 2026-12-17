@@ -56,14 +56,17 @@ struct CDSPositionQuantity : ParamQuantity {
 };
 struct CDSPoolKnobQuantity : ParamQuantity {
 	int slot = 1;
+	std::string getLabel() override;
 	std::string getDisplayValueString() override;
 };
 struct CDSPoolSelectQuantity : ParamQuantity {
 	int slot = 1;
+	std::string getLabel() override;
 	std::string getDisplayValueString() override;
 	void setDisplayValueString(std::string s) override;
 };
 struct CDSPoolSwitchQuantity : ParamQuantity {
+	std::string getLabel() override;
 	std::string getDisplayValueString() override;
 };
 
@@ -1315,6 +1318,48 @@ static std::string cdsPoolDisplay(ChipDreamSeq* m, int field, float v) {
 	}
 }
 
+static std::string cdsPoolFieldLabel(int field, int kind, int slot) {
+	switch (field) {
+		case CS_CHAINSEL: return "Chain";
+		case CS_PHRASESEL: return "Phrase";
+		case CS_CHAINLEN: return "Chain length";
+		case CS_INSTRSEL: return "Instrument";
+		case CS_CMD1: return "Command 1";
+		case CS_CMD2: return "Command 2";
+		case CS_VOLUME: return "Volume";
+		case CS_VAL1: return "Command 1 value";
+		case CS_VAL2: return "Command 2 value";
+		case CS_NOTE: return "Note";
+		case CS_ENVVOL: return "Envelope volume";
+		case CS_ENVDUR: return "Envelope duration";
+		case CS_TRANSPOSE: return "Transpose";
+		case CS_TICKS: return "Groove ticks";
+		case CS_ASSIGN_TARGET: return "Assign target";
+		case CS_ASSIGN_TABLE: return "Table";
+		default: break;
+	}
+	if (kind == 1) return string::f("Editor selector %d (not applicable)", slot);
+	if (kind == 2) return "Editor switch (not applicable)";
+	return string::f("Editor control %d (not applicable)", slot);
+}
+std::string CDSPoolKnobQuantity::getLabel() {
+	auto* m = dynamic_cast<ChipDreamSeq*>(module);
+	if (!m) return string::f("Editor control %d", slot);
+	int f = m->poolField(m->curScreen, 0, slot);
+	return cdsPoolFieldLabel(f, 0, slot);
+}
+std::string CDSPoolSelectQuantity::getLabel() {
+	auto* m = dynamic_cast<ChipDreamSeq*>(module);
+	if (!m) return string::f("Editor selector %d", slot);
+	int f = m->poolField(m->curScreen, 1, slot);
+	return cdsPoolFieldLabel(f, 1, slot);
+}
+std::string CDSPoolSwitchQuantity::getLabel() {
+	auto* m = dynamic_cast<ChipDreamSeq*>(module);
+	if (!m) return "Editor switch";
+	int f = m->poolField(m->curScreen, 2, 1);
+	return cdsPoolFieldLabel(f, 2, 1);
+}
 std::string CDSPoolKnobQuantity::getDisplayValueString() {
 	auto* m = dynamic_cast<ChipDreamSeq*>(module);
 	if (!m) return "Not applicable";
