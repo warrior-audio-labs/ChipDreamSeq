@@ -8,6 +8,24 @@
 #include <string>
 #include <vector>
 
+// Standard module-menu shortcut fallback for keyboard/RackAccess users.
+// RackAccess normally handles Command+Enter (Control+Enter on macOS); if its
+// key hook is inactive or throws while building a menu, Rack's own key
+// dispatch reaches the module widget and opens the same context menu.
+static bool warriorIsModuleMenuKey(int key, int mods, int action) {
+	if (action != GLFW_PRESS || (key != GLFW_KEY_ENTER && key != GLFW_KEY_KP_ENTER))
+		return false;
+	int m = mods & RACK_MOD_MASK;
+	if (m == RACK_MOD_CTRL)
+		return true;
+#if defined ARCH_MAC
+	if (m == GLFW_MOD_CONTROL)
+		return true;
+#endif
+	return false;
+}
+
+
 // Chip Dream Seq (Warrior Audio Labs): accessible LSDJ-style
 // tracker sequencer (sequencer capability only). Song (255
 // rows x 4 tracks) -> shared Chains (128) -> shared Phrases
@@ -1269,7 +1287,7 @@ struct ChipDreamSeq : Module {
 };
 
 static std::string cdsPoolDisplay(ChipDreamSeq* m, int field, float v) {
-	if (!m || field == CS_NONE) return "Not applicable";
+	if (!m || field == CS_NONE) return "Unused";
 	auto iv = [&](float lo, float hi) { return cdsClampi((int) std::round(v), (int) lo, (int) hi); };
 	switch (field) {
 		case CS_CHAINSEL: {
@@ -1362,16 +1380,16 @@ std::string CDSPoolSwitchQuantity::getLabel() {
 }
 std::string CDSPoolKnobQuantity::getDisplayValueString() {
 	auto* m = dynamic_cast<ChipDreamSeq*>(module);
-	if (!m) return "Not applicable";
+	if (!m) return "Unused";
 	int f = m->poolField(m->curScreen, 0, slot);
-	if (f == CS_NONE) return "Not applicable";
+	if (f == CS_NONE) return "Unused";
 	return cdsPoolDisplay(m, f, getValue());
 }
 std::string CDSPoolSelectQuantity::getDisplayValueString() {
 	auto* m = dynamic_cast<ChipDreamSeq*>(module);
-	if (!m) return "Not applicable";
+	if (!m) return "Unused";
 	int f = m->poolField(m->curScreen, 1, slot);
-	if (f == CS_NONE) return "Not applicable";
+	if (f == CS_NONE) return "Unused";
 	return cdsPoolDisplay(m, f, getValue());
 }
 void CDSPoolSelectQuantity::setDisplayValueString(std::string s) {
@@ -1380,9 +1398,9 @@ void CDSPoolSelectQuantity::setDisplayValueString(std::string s) {
 }
 std::string CDSPoolSwitchQuantity::getDisplayValueString() {
 	auto* m = dynamic_cast<ChipDreamSeq*>(module);
-	if (!m) return "Not applicable";
+	if (!m) return "Unused";
 	int f = m->poolField(m->curScreen, 2, 1);
-	if (f == CS_NONE) return "Not applicable";
+	if (f == CS_NONE) return "Unused";
 	return getValue() > 0.5f ? "On" : "Off";
 }
 std::string CDSNumberQuantity::getDisplayValueString() {
@@ -1488,7 +1506,25 @@ struct ChipDreamSeqWidget : ModuleWidget {
 		}
 	}
 
-	void appendContextMenu(Menu* menu) override {
+		void onSelectKey(const SelectKeyEvent& e) override {
+		if (warriorIsModuleMenuKey(e.key, e.mods, e.action)) {
+			createContextMenu();
+			e.consume(this);
+			return;
+		}
+		ModuleWidget::onSelectKey(e);
+	}
+	void onHoverKey(const HoverKeyEvent& e) override {
+		if (warriorIsModuleMenuKey(e.key, e.mods, e.action)) {
+			createContextMenu();
+			e.consume(this);
+			return;
+		}
+		ModuleWidget::onHoverKey(e);
+	}
+
+void appendContextMenu(Menu* menu) override {
+	try {
 		auto* m = dynamic_cast<ChipDreamSeq*>(module);
 		if (!m) return;
 		menu->addChild(new MenuSeparator);
@@ -1564,7 +1600,10 @@ struct ChipDreamSeqWidget : ModuleWidget {
 				m->purgeUnused();
 			});
 		}));
+		} catch (...) {
+		// Never throw into Rack menu building (RackAccess catches exceptions).
 	}
+}
 };
 
 Model* modelChipDreamSeq = createModel<ChipDreamSeq, ChipDreamSeqWidget>("ChipDreamSeq");
